@@ -1,0 +1,399 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Attendance Screenshot Upload</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 25px;
+    background: #f3f5f9;
+    font-family: Arial, sans-serif;
+    color: #202938;
+}
+
+.container {
+    max-width: 850px;
+    margin: auto;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    margin-bottom: 22px;
+    border-radius: 13px;
+    border: 1px solid #e0e4eb;
+}
+
+h1 {
+    margin-top: 0;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin: 18px 0 8px;
+}
+
+select,
+input[type="number"],
+input[type="file"] {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccd2dc;
+    border-radius: 7px;
+    background: white;
+}
+
+button {
+    padding: 11px 17px;
+    border: none;
+    border-radius: 7px;
+    background: #2457d6;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:disabled {
+    background: #9ca3af;
+    cursor: not-allowed;
+}
+
+.upload-button {
+    margin-top: 18px;
+}
+
+.fill-button {
+    background: #16834a;
+    margin-top: 15px;
+    padding: 13px 22px;
+}
+
+.delete-button {
+    background: #fff;
+    color: #c62828;
+    border: 1px solid #e0aaaa;
+}
+
+.instructions {
+    background: #fff8e8;
+    border: 1px solid #f0dfb4;
+    padding: 15px;
+    border-radius: 8px;
+    margin: 18px 0;
+}
+
+.instructions li {
+    margin: 9px 0;
+}
+
+.flash {
+    background: #eaf5ec;
+    padding: 12px;
+    border-radius: 7px;
+    margin-bottom: 12px;
+}
+
+.file-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.file-name {
+    overflow-wrap: anywhere;
+}
+
+.semester-section {
+    margin-top: 20px;
+}
+
+.muted {
+    color: #6b7280;
+    font-size: 13px;
+}
+
+#preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+#preview img {
+    width: 110px;
+    height: 90px;
+    object-fit: cover;
+    border-radius: 7px;
+    border: 1px solid #ddd;
+}
+
+@media(max-width: 550px) {
+    body {
+        padding: 12px;
+    }
+
+    .card {
+        padding: 17px;
+    }
+
+    .file-row {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<section class="card">
+
+<h1>Attendance Screenshot Upload</h1>
+
+<p class="muted">
+Upload ESPro attendance screenshots semester by semester.
+</p>
+
+{% with messages = get_flashed_messages() %}
+    {% for message in messages %}
+        <div class="flash">{{ message }}</div>
+    {% endfor %}
+{% endwith %}
+
+<h3>Instructions: How to take screenshots</h3>
+
+<div class="instructions">
+<ol>
+    <li>Open ESPro and select the required semester.</li>
+    <li>Open the Attendance page.</li>
+    <li><strong>Expand the attendance details of every subject.</strong></li>
+    <li>Make sure the subject name and attendance numbers are clearly visible.</li>
+    <li>If a subject has both Theory and Practical, expand both separately.</li>
+    <li>Take screenshots covering all subjects. Scroll down if necessary.</li>
+    <li>Check that all screenshots belong to the semester you selected below.</li>
+</ol>
+
+<strong>Important:</strong>
+Do not upload collapsed subject rows. We need the expanded attendance details.
+</div>
+
+<form method="POST" enctype="multipart/form-data" id="uploadForm">
+
+    <label for="semester">
+        Select Semester <span style="color:red">*</span>
+    </label>
+
+    <select name="semester" id="semester" required>
+        <option value="">-- Select Semester --</option>
+
+        {% for n in range(1, 9) %}
+        <option value="{{ n }}"
+            {% if selected_semester == n|string %}selected{% endif %}>
+            Semester {{ n }}
+        </option>
+        {% endfor %}
+    </select>
+
+    <label for="semester_confirmation">
+        Confirm Semester Number <span style="color:red">*</span>
+    </label>
+
+    <input
+        type="number"
+        name="semester_confirmation"
+        id="semester_confirmation"
+        min="1"
+        max="8"
+        step="1"
+        placeholder="Type the selected semester number"
+        required
+    >
+
+    <label for="screenshots">
+        Choose Attendance Screenshots <span style="color:red">*</span>
+    </label>
+
+    <input
+        type="file"
+        name="screenshots"
+        id="screenshots"
+        accept=".png,.jpg,.jpeg,.webp"
+        multiple
+        required
+    >
+
+    <div id="preview"></div>
+
+    <button type="submit" class="upload-button">
+        Upload Screenshots
+    </button>
+
+</form>
+
+<hr style="margin:25px 0;">
+
+<h3>ADSE Attendance Automation</h3>
+
+{% if auto_fill %}
+<p class="muted">
+After screenshot upload and extraction, ADSE Mentoring will
+open automatically in a new Chrome tab. Select the semester
+in the terminal. You will review and save attendance manually.
+</p>
+{% else %}
+<p class="muted">
+Upload and extract every semester you have screenshots for. When you are
+done, click <strong>Finish &amp; Submit</strong> below, then choose
+<strong>option 2</strong> in the terminal menu to fill ADSE.
+You will review and save attendance manually.
+</p>
+{% endif %}
+
+<p class="muted">
+Course Code and Credits will remain blank. Attendance will not be saved
+automatically. You must review and save it manually in ADSE Mentoring.
+</p>
+
+</section>
+
+<section class="card">
+
+<h2>Uploaded Screenshots</h2>
+
+<p class="muted">
+Review your uploads. If a screenshot belongs to the wrong semester,
+delete it and upload it again under the correct semester.
+</p>
+
+{% if uploaded_files %}
+
+    {% for semester, files in uploaded_files.items() %}
+
+    <div class="semester-section">
+
+        <h3>
+            Semester {{ semester }}
+            <span class="muted">({{ files|length }} files)</span>
+        </h3>
+
+        {% for file in files %}
+
+        <div class="file-row">
+
+            <div class="file-name">
+                {{ file.name }}
+                <span class="muted">{{ file.size }} KB</span>
+            </div>
+
+            <form method="POST"
+                  action="{{ url_for('delete_screenshot') }}"
+                  onsubmit="return confirm('Delete this screenshot?');">
+
+                <input
+                    type="hidden"
+                    name="semester"
+                    value="{{ semester }}"
+                >
+
+                <input
+                    type="hidden"
+                    name="filename"
+                    value="{{ file.name }}"
+                >
+
+                <button type="submit" class="delete-button">
+                    Delete
+                </button>
+
+            </form>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    {% endfor %}
+
+{% else %}
+
+<p class="muted">No screenshots uploaded yet.</p>
+
+{% endif %}
+
+<hr style="margin:25px 0;">
+
+<form method="POST"
+      action="{{ url_for('finish_upload') }}"
+      onsubmit="return confirm(
+          'Are you sure all screenshots are uploaded correctly? The application will close.'
+      );">
+
+    <button type="submit"
+            style="background:#16834a;padding:13px 22px;">
+        Finish &amp; Submit
+    </button>
+
+</form>
+
+</section>
+</div>
+
+<script>
+const semester = document.getElementById("semester");
+const confirmation = document.getElementById("semester_confirmation");
+const fileInput = document.getElementById("screenshots");
+const preview = document.getElementById("preview");
+
+semester.addEventListener("change", function () {
+    confirmation.value = "";
+
+    confirmation.placeholder = semester.value
+        ? "Type " + semester.value + " to confirm"
+        : "Select a semester first";
+});
+
+fileInput.addEventListener("change", function () {
+    preview.replaceChildren();
+
+    for (const file of fileInput.files) {
+        if (!file.type.startsWith("image/")) continue;
+
+        const image = document.createElement("img");
+        image.src = URL.createObjectURL(file);
+        image.alt = file.name;
+
+        preview.appendChild(image);
+    }
+});
+
+document.getElementById("uploadForm").addEventListener("submit", function (event) {
+    if (!semester.value) {
+        event.preventDefault();
+        alert("Please select a semester.");
+        return;
+    }
+
+    if (confirmation.value !== semester.value) {
+        event.preventDefault();
+        alert("Please enter the same semester number to confirm.");
+    }
+});
+</script>
+
+</body>
+</html>

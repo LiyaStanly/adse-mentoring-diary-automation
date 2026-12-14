@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+browser_profile/
+collected_data/
+attendance_upload_frontend/uploads/
+attendance_upload_frontend/attendance_extracted.json
+semester_*_before_save.png
